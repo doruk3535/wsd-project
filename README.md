@@ -53,3 +53,20 @@ Validation errors return a consistent JSON structure with status 422. For exampl
 ### Cache Behavior
 
 Redis caching still works after API versioning. The GET /api/78741/v1/tasks endpoint populates the Redis cache, and create/update/delete operations invalidate the cached task list.
+
+## Project 6 – URL Shortener Module
+
+The project now includes a simple URL shortener module.
+
+### Current endpoints
+
+POST /api/78741/v1/short-links  
+GET /api/78741/v1/short-links  
+GET /api/78741/v1/short-links/{id}  
+GET /r/{code}
+
+### Technical design
+
+The module uses PostgreSQL for persistent storage, Redis for caching the list endpoint, and Base62 encoding for generating short codes from numeric database IDs.
+
+The redirect endpoint uses HTTP 302 Found and forwards the user from /r/{code} to the original long URL. Each successful redirect increments click_count.
