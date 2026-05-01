@@ -7,9 +7,10 @@ use Illuminate\Database\Eloquent\Model;
 class Task extends Model
 {
     protected $fillable = [
+        'album_number',
         'title',
         'description',
         'status',
-        'album_number',
+        'priority',
     ];
 }

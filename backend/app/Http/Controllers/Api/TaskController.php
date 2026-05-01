@@ -4,9 +4,11 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Models\Task;
+use App\Support\ApiError;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Validator;
 
 class TaskController extends Controller
 {
@@ -18,12 +20,12 @@ class TaskController extends Controller
 
         return response()->json([
             'items' => $tasks,
-        ]);
+        ], 200);
     }
 
     public function store(Request $request): JsonResponse
     {
-        $validated = $request->validate([
+        $validator = Validator::make($request->all(), [
             'album_number' => ['required', 'string', 'max:20'],
             'title' => ['required', 'string', 'max:200'],
             'description' => ['nullable', 'string'],
@@ -31,21 +33,42 @@ class TaskController extends Controller
             'priority' => ['required', 'in:low,medium,high'],
         ]);
 
-        $task = Task::create($validated);
+        if ($validator->fails()) {
+            return ApiError::make(
+                $request,
+                422,
+                'Validation failed',
+                $validator->errors()->toArray()
+            );
+        }
+
+        $task = Task::create($validator->validated());
 
         Cache::forget('tasks.index');
 
         return response()->json($task, 201);
     }
 
-    public function show(Task $task): JsonResponse
+    public function show(Request $request, string $id): JsonResponse
     {
-        return response()->json($task);
+        $task = Task::find($id);
+
+        if (!$task) {
+            return ApiError::make($request, 404, 'Resource not found');
+        }
+
+        return response()->json($task, 200);
     }
 
-    public function update(Request $request, Task $task): JsonResponse
+    public function update(Request $request, string $id): JsonResponse
     {
-        $validated = $request->validate([
+        $task = Task::find($id);
+
+        if (!$task) {
+            return ApiError::make($request, 404, 'Resource not found');
+        }
+
+        $validator = Validator::make($request->all(), [
             'album_number' => ['sometimes', 'string', 'max:20'],
             'title' => ['sometimes', 'string', 'max:200'],
             'description' => ['nullable', 'string'],
@@ -53,15 +76,30 @@ class TaskController extends Controller
             'priority' => ['sometimes', 'in:low,medium,high'],
         ]);
 
-        $task->update($validated);
+        if ($validator->fails()) {
+            return ApiError::make(
+                $request,
+                422,
+                'Validation failed',
+                $validator->errors()->toArray()
+            );
+        }
+
+        $task->update($validator->validated());
 
         Cache::forget('tasks.index');
 
-        return response()->json($task);
+        return response()->json($task, 200);
     }
 
-    public function destroy(Task $task): JsonResponse
+    public function destroy(Request $request, string $id): JsonResponse
     {
+        $task = Task::find($id);
+
+        if (!$task) {
+            return ApiError::make($request, 404, 'Resource not found');
+        }
+
         $task->delete();
 
         Cache::forget('tasks.index');
