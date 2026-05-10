@@ -70,3 +70,24 @@ GET /r/{code}
 The module uses PostgreSQL for persistent storage, Redis for caching the list endpoint, and Base62 encoding for generating short codes from numeric database IDs.
 
 The redirect endpoint uses HTTP 302 Found and forwards the user from /r/{code} to the original long URL. Each successful redirect increments click_count.
+
+## Project 7 – Restaurant Nearby Search Module
+
+The project now includes a restaurant API with nearby search.
+
+### Current endpoints
+
+GET /api/78741/v1/restaurants  
+POST /api/78741/v1/restaurants  
+GET /api/78741/v1/restaurants/{restaurant}  
+PATCH /api/78741/v1/restaurants/{restaurant}  
+DELETE /api/78741/v1/restaurants/{restaurant}  
+GET /api/78741/v1/restaurants/nearby?lat=50.2649&lng=19.0238&radius=10
+
+### Technical design
+
+The module stores restaurants in PostgreSQL with latitude and longitude values. The nearby endpoint uses the Haversine formula to calculate distance between the user location and each restaurant.
+
+Redis is used to cache nearby search results for repeated read-heavy queries. Restaurant create, update, and delete operations flush the cache to avoid stale results.
+
+The restaurants/nearby route is registered before the restaurants resource route so Laravel does not interpret nearby as a restaurant ID.
